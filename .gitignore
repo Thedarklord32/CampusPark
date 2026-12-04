@@ -1,9 +1,26 @@
+# Ejecutables y archivos compilados
+*.exe
+*.o
+*.obj
+*.out
+
+# Datos locales de ejecución
+campuspark_datos.txt
+
+# Configuración local del editor
+.vscode/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Respaldos, historial y pruebas del programa C++
 CampusPark_Final
 CampusPark_Final.exe
 CampusPark_Beta
 CampusPark_Beta.exe
-campuspark_datos.txt
 campuspark_datos.bak
 campuspark_datos.txt.tmp
 campuspark_historial_*.txt
 __pycache__/
+CampusPark

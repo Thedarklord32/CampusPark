@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="description" content="CampusPark UPSA - Sistema de administración de estacionamiento" />
+  <title>CampusPark | Estacionamiento UPSA</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">CP</div>
+        <div>
+          <div class="brand-name">CampusPark</div>
+          <div class="brand-subtitle">UPSA · PARKING SYSTEM</div>
+        </div>
+      </div>
+
+      <div class="sidebar-label">GENERAL</div>
+      <nav class="nav-list" aria-label="Navegación principal">
+        <button class="nav-item active" data-view="dashboard"><span class="nav-icon">▦</span>Panel principal</button>
+        <button class="nav-item" data-view="mapa"><span class="nav-icon">▤</span>Mapa del estacionamiento</button>
+      </nav>
+
+      <div class="sidebar-label">OPERACIONES</div>
+      <nav class="nav-list" aria-label="Operaciones">
+        <button class="nav-item" data-view="ingreso"><span class="nav-icon">＋</span>Registrar ingreso</button>
+        <button class="nav-item" data-view="salida"><span class="nav-icon">↗</span>Registrar salida</button>
+        <button class="nav-item" data-view="buscar"><span class="nav-icon">⌕</span>Buscar vehículo</button>
+        <button class="nav-item" data-view="mantenimiento"><span class="nav-icon">⚙</span>Mantenimiento</button>
+      </nav>
+
+      <div class="sidebar-label">REPORTES</div>
+      <nav class="nav-list" aria-label="Reportes">
+        <button class="nav-item" data-view="ocupacion"><span class="nav-icon">◫</span>Estado de ocupación</button>
+        <button class="nav-item" data-view="historial"><span class="nav-icon">▧</span>Historial de salidas</button>
+        <button class="nav-item" data-view="ranking"><span class="nav-icon">↗</span>Ranking de cobros</button>
+        <button class="nav-item" data-view="cierre"><span class="nav-icon">▣</span>Cierre del día</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button class="nav-item" data-view="configuracion"><span class="nav-icon">⚙</span>Configuración</button>
+        <div class="sidebar-status"><span class="status-dot"></span><span>Sistema operativo</span></div>
+        <div class="sidebar-footer">CampusPark v1.0<br />Proyecto académico · UPSA</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Abrir menú">☰</button>
+        <div class="topbar-heading">
+          <div class="eyebrow">SISTEMA DE ESTACIONAMIENTO</div>
+          <h1 id="page-title">Panel principal</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="top-date"><span class="date-icon">◷</span><span id="current-date"></span></div>
+          <div class="user-chip"><div class="user-avatar">U</div><div><strong>UPSA</strong><small>Administrador</small></div></div>
+        </div>
+      </header>
+
+      <section class="content" id="view-root" aria-live="polite"></section>
+      <footer class="app-footer"><span>CampusPark · Sistema de Estacionamiento UPSA</span><span>Los datos se guardan en este navegador</span></footer>
+    </main>
+  </div>
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
