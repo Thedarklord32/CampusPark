@@ -15,9 +15,11 @@ Proyecto académico de Estructura de Datos para administrar las plazas de un est
 - Validación y normalización de placas.
 - Búsqueda de vehículos activos.
 - Administración de plazas en mantenimiento.
-- Cálculo de tarifas por horas iniciadas.
-- Historial de salidas, ranking de cobros y cierre del día.
-- Persistencia de datos en `campuspark_datos.txt`.
+- Registro de fecha y hora de ingreso y salida, incluso para varios días.
+- Cálculo de tarifas por horas iniciadas: Bs 5 la primera y Bs 3 cada adicional.
+- Historial de salidas, ranking de cobros y consulta del cierre por fecha.
+- Guardado en `campuspark_datos.txt` con respaldo en `campuspark_datos.bak`.
+- Archivo del historial para liberar espacio sin retirar vehículos activos.
 
 ## Requisitos
 
@@ -48,8 +50,36 @@ g++ -std=c++17 cpp/CampusPark_Beta.cpp -o CampusPark_Beta
 
 ## Archivo de datos
 
-La versión final guarda la información del sistema en `campuspark_datos.txt`, en la carpeta desde la que se ejecuta el programa.
+La versión final guarda la información en la carpeta desde la que se ejecuta el programa. Primero termina de escribir un archivo temporal y luego conserva el archivo anterior como respaldo. Si el principal falta o está dañado, al elegir continuar intenta recuperar el respaldo. Este puede no incluir la última operación. Si los dos archivos son inválidos, termina sin sobrescribirlos.
 
-## Estado de publicación
+Los archivos nuevos usan el formato `CAMPUSPARK_V2`. Para abrir un archivo antiguo `CAMPUSPARK_V1`, el programa pide una fecha base para sus entradas. Las salidas cuya hora sea menor se ubican al día siguiente. Como el formato anterior no guardaba fechas, hay que revisar esta asignación: no se pueden recuperar las fechas reales de varios días. Conviene copiar el archivo antiguo antes de migrarlo.
 
-Este repositorio contiene actualmente los dos códigos C++. El paquete de evidencias Word está disponible en la conversación, pero no se ha agregado al repositorio. Tampoco se recibió un ZIP con los archivos de la aplicación web, por lo que esa parte queda pendiente.
+## Ejemplo de uso
+
+1. Configurar 2 pisos y 3 plazas por piso.
+2. Elegir la opción 2 y registrar `ABC123` en el piso 1, plaza 1, con fecha `2026-12-04` y hora `10:00`.
+3. Elegir la opción 3 y registrar su salida el `2026-12-05` a las `10:00`.
+4. El resultado es una estancia de 1440 minutos y un cobro de Bs 74.
+5. En la opción 9, consultar `2026-12-05`: debe mostrar una salida y Bs 74 recaudados.
+
+El cierre es una consulta: suma los cobros de las salidas de la fecha elegida, sin borrar registros. Los vehículos activos que muestra son los que están estacionados actualmente, no una reconstrucción de esa fecha.
+
+## Límite y archivo del historial
+
+Se mantienen matrices de hasta 4 pisos y 10 plazas, y arreglos para 500 salidas. Cada vehículo activo reserva un lugar en el historial para poder registrar su salida.
+
+La opción 10 permite guardar todas las salidas en un archivo numerado como `campuspark_historial_1.txt`. Si el guardado se completa, libera el historial y conserva los vehículos activos. Los archivos anteriores no se sobrescriben. Los registros archivados se consultan en esos archivos; ya no entran en el cierre ni en el ranking del programa.
+
+## Pruebas
+
+Con Python 3 y `g++` disponibles, ejecutar desde la raíz:
+
+```bash
+python tests/test_campuspark.py
+```
+
+Las pruebas compilan el programa y usan carpetas temporales, sin tocar los datos del usuario. Comprueban cobros, estancias de varios días, fechas inválidas, años bisiestos, cierre por fecha, recuperación del respaldo, migración y archivo del historial lleno.
+
+## Alcance
+
+Es un proyecto de consola para Estructura de Datos. Conserva las matrices, los arreglos y las funciones del trabajo original. Acepta fechas entre 2000 y 2099, usa horas ingresadas manualmente y está pensado para una sola ejecución a la vez. La versión beta queda como referencia y no incorpora estas correcciones.
