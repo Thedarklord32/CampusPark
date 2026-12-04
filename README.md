@@ -1,13 +1,72 @@
 # CampusPark — Sistema de estacionamiento UPSA
 
-Proyecto académico de Estructura de Datos para administrar las plazas de un estacionamiento.
+Aplicación académica para administrar un estacionamiento, desarrollada en dos versiones: una aplicación web y un programa de consola en C++.
 
-## Contenido
+## Aplicación web
+
+**Abrir CampusPark:** https://thedarklord32.github.io/CampusPark/
+
+La dirección quedará activa después de habilitar GitHub Pages en la configuración del repositorio.
+
+La aplicación está construida con HTML, CSS y JavaScript, sin necesidad de instalar Node.js.
+
+### Funcionalidades
+
+- Panel principal con vehículos activos, plazas disponibles, ocupación y recaudación.
+- Mapa visual de pisos y plazas.
+- Registro de ingresos y salidas.
+- Validación de placas y disponibilidad de plazas.
+- Búsqueda de vehículos.
+- Administración de mantenimiento.
+- Estado de ocupación por piso.
+- Historial de salidas y ranking de cobros.
+- Cierre del día.
+- Configuración de pisos y plazas.
+- Guardado local en el navegador y opciones de respaldo JSON.
+
+### Ejecutar localmente
+
+1. Descarga o clona este repositorio.
+2. Abre la carpeta en Visual Studio Code.
+3. Abre `index.html` en el navegador o utiliza la extensión **Live Server**.
+
+### Nota sobre los datos
+
+La versión web utiliza `localStorage`. Los registros permanecen en el navegador y equipo donde se introducen; no se sincronizan entre distintos usuarios o dispositivos. Para compartir datos en tiempo real se necesitaría incorporar un backend y una base de datos central.
+
+## Programa de consola en C++
+
+Los dos códigos se encuentran en la carpeta `cpp/`:
 
 - `cpp/CampusPark_Final.cpp`: versión final con las mejoras más recientes.
 - `cpp/CampusPark_Beta.cpp`: versión beta anterior, conservada como referencia.
 
-## Funcionalidades principales
+### Requisitos
+
+- Compilador compatible con C++17, como g++.
+- Terminal o PowerShell.
+
+### Compilar la versión final
+
+Desde la raíz del repositorio:
+
+**Windows (PowerShell):**
+
+```powershell
+g++ -std=c++17 -Wall -Wextra -Wpedantic .\cpp\CampusPark_Final.cpp -o CampusPark.exe
+.\CampusPark.exe
+```
+
+**Linux / macOS:**
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Wpedantic cpp/CampusPark_Final.cpp -o CampusPark
+./CampusPark
+```
+
+Para compilar la versión beta, sustituye `CampusPark_Final.cpp` por `CampusPark_Beta.cpp`.
+
+### Funcionalidades del programa C++
 
 - Configuración de pisos y plazas.
 - Representación del estacionamiento mediante matrices.
@@ -17,39 +76,27 @@ Proyecto académico de Estructura de Datos para administrar las plazas de un est
 - Administración de plazas en mantenimiento.
 - Cálculo de tarifas por horas iniciadas.
 - Historial de salidas, ranking de cobros y cierre del día.
-- Persistencia de datos en `campuspark_datos.txt`.
+- Persistencia local mediante `campuspark_datos.txt`.
 
-## Requisitos
+## Reglas de cobro
 
-- Compilador C++ compatible con C++17 (por ejemplo, g++).
-- Terminal o consola.
+- Primera hora o fracción: **Bs 5**.
+- Cada hora adicional iniciada: **Bs 3**.
 
-## Compilar
+## Estructura del repositorio
 
-Desde la raíz del repositorio:
-
-```bash
-g++ -std=c++17 cpp/CampusPark_Final.cpp -o CampusPark_Final
+```text
+CampusPark/
+├── index.html
+├── styles.css
+├── app.js
+├── README.md
+├── .gitignore
+└── cpp/
+    ├── CampusPark_Beta.cpp
+    └── CampusPark_Final.cpp
 ```
 
-Para ejecutar en Linux/macOS:
+---
 
-```bash
-./CampusPark_Final
-```
-
-En Windows, el ejecutable puede generarse como `CampusPark_Final.exe`.
-
-Para compilar la versión beta:
-
-```bash
-g++ -std=c++17 cpp/CampusPark_Beta.cpp -o CampusPark_Beta
-```
-
-## Archivo de datos
-
-La versión final guarda la información del sistema en `campuspark_datos.txt`, en la carpeta desde la que se ejecuta el programa.
-
-## Estado de publicación
-
-Este repositorio contiene actualmente los dos códigos C++. El paquete de evidencias Word está disponible en la conversación, pero no se ha agregado al repositorio. Tampoco se recibió un ZIP con los archivos de la aplicación web, por lo que esa parte queda pendiente.
+Proyecto académico · Universidad Privada de Santa Cruz de la Sierra (UPSA).

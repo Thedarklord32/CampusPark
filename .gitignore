@@ -1,0 +1,15 @@
+# Ejecutables y archivos compilados
+*.exe
+*.o
+*.obj
+*.out
+
+# Datos locales de ejecución
+campuspark_datos.txt
+
+# Configuración local del editor
+.vscode/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
