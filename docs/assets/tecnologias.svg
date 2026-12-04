@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="30" viewBox="0 0 630 30" role="img" aria-labelledby="titulo">
+  <title id="titulo">C++17, JavaScript sin frameworks, datos locales y proyecto académico</title>
+  <g font-family="Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle">
+    <rect width="94" height="30" rx="5" fill="#2563eb"/>
+    <text x="47" y="20" fill="#fff">C++17</text>
+    <rect x="104" width="196" height="30" rx="5" fill="#f7df1e"/>
+    <text x="202" y="20" fill="#171717">JavaScript · sin frameworks</text>
+    <rect x="310" width="132" height="30" rx="5" fill="#065f46"/>
+    <text x="376" y="20" fill="#fff">Datos locales</text>
+    <rect x="452" width="178" height="30" rx="5" fill="#334155"/>
+    <text x="541" y="20" fill="#fff">Proyecto académico</text>
+  </g>
+</svg>
