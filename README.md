@@ -50,5 +50,9 @@ Con Python 3 y g++ en PATH, ejecutar python tests/test_campuspark.py. Para renov
 ## Límites
 Cada ejecución comienza vacía. La opción 0 descarta los datos. No se admiten estancias nocturnas. Un ingreso a las 23:59 no tiene hora de salida válida ese día. No se controla la cronología global entre vehículos.
 
+## Informes del proyecto
+- [Informe de Estructura de Datos de Grupo serio](CampusPark_Informe_Grupo_serio.pdf) con diagramas, pruebas de escritorio y resultados de la consola C++20.
+- [Informe técnico](Informe_Tecnico_CampusPark.pdf) organizado según los apartados de la consigna.
+
 ## Otras versiones del repositorio
 La aplicación web se inicia abriendo [index.html](index.html). La consola con fechas y respaldos se conserva en [extras/CampusPark_Multidia.cpp](extras/CampusPark_Multidia.cpp) y se comprueba con `python extras/test_multidia.py`. La beta y estas versiones quedan fuera del ZIP académico.
