@@ -1,0 +1,527 @@
+========================================
+              CAMPUSPARK
+     SISTEMA DE ESTACIONAMIENTO UPSA
+========================================
+
+========================================
+     CONFIGURACION DEL ESTACIONAMIENTO
+========================================
+Ingrese la cantidad de pisos (2-4): 
+Ingrese las plazas por piso (3-10): 
+========================================
+     ESTACIONAMIENTO CONFIGURADO
+========================================
+Pisos activos: 2
+Plazas por piso: 3
+Total de plazas: 6
+
+Plazas libres: 6
+Plazas ocupadas: 0
+Plazas en mantenimiento: 0
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+        REGISTRAR INGRESO
+========================================
+Ingrese la placa del vehiculo: Ingrese el piso: Ingrese la plaza: Hora de ingreso (HH:MM): 
+========================================
+       INGRESO REGISTRADO
+========================================
+Placa: ABC123
+Piso: 1
+Plaza: 1
+Ingreso: 08:00
+Vehiculos activos: 1
+
+========================================
+       MAPA DEL ESTACIONAMIENTO
+========================================
+
+PISO 1
+Plazas: [1] [2] [3] 
+Estado: [O] [L] [L] 
+Plazas libres: 2
+Plazas ocupadas: 1
+Plazas en mantenimiento: 0
+
+PISO 2
+Plazas: [1] [2] [3] 
+Estado: [L] [L] [L] 
+Plazas libres: 3
+Plazas ocupadas: 0
+Plazas en mantenimiento: 0
+
+========================================
+L = Libre | O = Ocupada | M = Mantenimiento
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+        REGISTRAR INGRESO
+========================================
+Ingrese la placa del vehiculo: Ingrese el piso: Ingrese la plaza: Hora de ingreso (HH:MM): 
+========================================
+       INGRESO REGISTRADO
+========================================
+Placa: XYZ777
+Piso: 2
+Plaza: 3
+Ingreso: 08:15
+Vehiculos activos: 2
+
+========================================
+       MAPA DEL ESTACIONAMIENTO
+========================================
+
+PISO 1
+Plazas: [1] [2] [3] 
+Estado: [O] [L] [L] 
+Plazas libres: 2
+Plazas ocupadas: 1
+Plazas en mantenimiento: 0
+
+PISO 2
+Plazas: [1] [2] [3] 
+Estado: [L] [L] [O] 
+Plazas libres: 2
+Plazas ocupadas: 1
+Plazas en mantenimiento: 0
+
+========================================
+L = Libre | O = Ocupada | M = Mantenimiento
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+        REGISTRAR INGRESO
+========================================
+Ingrese la placa del vehiculo: Error: esta placa ya esta estacionada.
+
+========================================
+       MAPA DEL ESTACIONAMIENTO
+========================================
+
+PISO 1
+Plazas: [1] [2] [3] 
+Estado: [O] [L] [L] 
+Plazas libres: 2
+Plazas ocupadas: 1
+Plazas en mantenimiento: 0
+
+PISO 2
+Plazas: [1] [2] [3] 
+Estado: [L] [L] [O] 
+Plazas libres: 2
+Plazas ocupadas: 1
+Plazas en mantenimiento: 0
+
+========================================
+L = Libre | O = Ocupada | M = Mantenimiento
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+        REGISTRAR INGRESO
+========================================
+Ingrese la placa del vehiculo: Ingrese el piso: Ingrese la plaza: Error: la plaza esta ocupada.
+
+========================================
+       MAPA DEL ESTACIONAMIENTO
+========================================
+
+PISO 1
+Plazas: [1] [2] [3] 
+Estado: [O] [L] [L] 
+Plazas libres: 2
+Plazas ocupadas: 1
+Plazas en mantenimiento: 0
+
+PISO 2
+Plazas: [1] [2] [3] 
+Estado: [L] [L] [O] 
+Plazas libres: 2
+Plazas ocupadas: 1
+Plazas en mantenimiento: 0
+
+========================================
+L = Libre | O = Ocupada | M = Mantenimiento
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+         REGISTRAR SALIDA
+========================================
+Ingrese la placa del vehiculo: Hora de salida (HH:MM): 
+========================================
+         SALIDA REGISTRADA
+========================================
+Placa: XYZ777
+Piso: 2
+Plaza: 3
+Hora de entrada: 08:15
+Hora de salida: 08:45
+Duracion: 30 minutos
+Horas cobradas: 1
+Cobro total: Bs 5
+Vehiculos activos: 1
+Salidas registradas: 1
+========================================
+
+========================================
+       MAPA DEL ESTACIONAMIENTO
+========================================
+
+PISO 1
+Plazas: [1] [2] [3] 
+Estado: [O] [L] [L] 
+Plazas libres: 2
+Plazas ocupadas: 1
+Plazas en mantenimiento: 0
+
+PISO 2
+Plazas: [1] [2] [3] 
+Estado: [L] [L] [L] 
+Plazas libres: 3
+Plazas ocupadas: 0
+Plazas en mantenimiento: 0
+
+========================================
+L = Libre | O = Ocupada | M = Mantenimiento
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+         REGISTRAR SALIDA
+========================================
+Ingrese la placa del vehiculo: Hora de salida (HH:MM): 
+========================================
+         SALIDA REGISTRADA
+========================================
+Placa: ABC123
+Piso: 1
+Plaza: 1
+Hora de entrada: 08:00
+Hora de salida: 09:10
+Duracion: 70 minutos
+Horas cobradas: 2
+Cobro total: Bs 8
+Vehiculos activos: 0
+Salidas registradas: 2
+========================================
+
+========================================
+       MAPA DEL ESTACIONAMIENTO
+========================================
+
+PISO 1
+Plazas: [1] [2] [3] 
+Estado: [L] [L] [L] 
+Plazas libres: 3
+Plazas ocupadas: 0
+Plazas en mantenimiento: 0
+
+PISO 2
+Plazas: [1] [2] [3] 
+Estado: [L] [L] [L] 
+Plazas libres: 3
+Plazas ocupadas: 0
+Plazas en mantenimiento: 0
+
+========================================
+L = Libre | O = Ocupada | M = Mantenimiento
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+      ADMINISTRAR MANTENIMIENTO
+========================================
+1. Activar mantenimiento
+2. Desactivar mantenimiento
+0. Volver al menu principal
+========================================
+Seleccione una opcion (0-2): Ingrese el piso: Ingrese la plaza: 
+========================================
+      MANTENIMIENTO ACTIVADO
+========================================
+Piso: 1
+Plaza: 2
+Estado: MANTENIMIENTO
+
+========================================
+       MAPA DEL ESTACIONAMIENTO
+========================================
+
+PISO 1
+Plazas: [1] [2] [3] 
+Estado: [L] [M] [L] 
+Plazas libres: 2
+Plazas ocupadas: 0
+Plazas en mantenimiento: 1
+
+PISO 2
+Plazas: [1] [2] [3] 
+Estado: [L] [L] [L] 
+Plazas libres: 3
+Plazas ocupadas: 0
+Plazas en mantenimiento: 0
+
+========================================
+L = Libre | O = Ocupada | M = Mantenimiento
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+       MAPA DEL ESTACIONAMIENTO
+========================================
+
+PISO 1
+Plazas: [1] [2] [3] 
+Estado: [L] [M] [L] 
+Plazas libres: 2
+Plazas ocupadas: 0
+Plazas en mantenimiento: 1
+
+PISO 2
+Plazas: [1] [2] [3] 
+Estado: [L] [L] [L] 
+Plazas libres: 3
+Plazas ocupadas: 0
+Plazas en mantenimiento: 0
+
+========================================
+L = Libre | O = Ocupada | M = Mantenimiento
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+        ESTADO DE OCUPACION
+========================================
+Piso 1 - Vehiculos: 0
+Piso 2 - Vehiculos: 0
+
+Plazas totales: 6
+Plazas libres: 5
+Plazas ocupadas: 0
+Plazas en mantenimiento: 1
+Plazas operativas: 5
+
+Porcentaje de ocupacion: 0.00%
+Piso mas ocupado: 1
+Vehiculos en ese piso: 0
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+             CIERRE DEL DIA
+========================================
+
+========================================
+       RESUMEN GENERAL DEL DIA
+========================================
+Total recaudado: Bs 13
+Cantidad de salidas: 2
+Duracion promedio: 50.00 minutos
+Piso con mas salidas: 1
+Cantidad de salidas en ese piso: 1
+
+No quedan vehiculos estacionados.
+
+========================================
+       CIERRE COMPLETADO
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+          RANKING DE COBROS
+========================================
+
+----------------------------------------
+PUESTO 1
+Placa: ABC123
+Piso: 1
+Plaza: 1
+Cobro: Bs 8
+
+----------------------------------------
+PUESTO 2
+Placa: XYZ777
+Piso: 2
+Plaza: 3
+Cobro: Bs 5
+
+========================================
+Registros mostrados: 2
+========================================
+
+========================================
+             MENU PRINCIPAL
+========================================
+1. Visualizar mapa
+2. Registrar ingreso de vehiculo
+3. Registrar salida de vehiculo
+4. Buscar vehiculo por placa
+5. Administrar mantenimiento
+6. Estado de ocupacion
+7. Historial de salidas
+8. Ranking de cobros
+9. Cierre del dia
+0. Terminar
+========================================
+Seleccione una opcion (0-9): 
+========================================
+   GRACIAS POR UTILIZAR CAMPUSPARK
+========================================
