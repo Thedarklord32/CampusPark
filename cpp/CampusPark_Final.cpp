@@ -1,32 +1,23 @@
 #include <iostream>
 #include <string>
 #include <sstream>
-#include <fstream>
 #include <iomanip>
 #include <cctype>
-#include <filesystem>
 
 using namespace std;
 
 // ============================================================
 // CAMPUSPARK - SISTEMA DE ESTACIONAMIENTO UPSA
-// Version final: fechas, cierre por dia, respaldo y archivo del historial.
+// Una ejecucion corresponde a una jornada sin persistencia.
 // ============================================================
 
 const int MAX_PISOS = 4;
 const int MAX_PLAZAS = 10;
 const int MAX_HISTORIAL = 500;
-const string ARCHIVO_DATOS = "campuspark_datos.txt";
-const string ARCHIVO_RESPALDO = "campuspark_datos.bak";
-// Minutos desde el 01/01/2000 hasta el final de 2099.
-const int MAX_MINUTOS = 36525 * 1440 - 1;
-
-bool convertirFechaADia(const string &fecha, int &dia);
-bool leerFecha(const string &mensaje, int &dia);
-string minutosAFechaHora(int minutos);
 
 // Estado de las plazas:
 // 0 = Libre, 1 = Ocupada, 2 = Mantenimiento
+// Solo las celdas ocupadas tienen placa y hora. Las demas guardan "" y 0.
 int estado[MAX_PISOS][MAX_PLAZAS] = {};
 string placaActiva[MAX_PISOS][MAX_PLAZAS] = {};
 int entradaMin[MAX_PISOS][MAX_PLAZAS] = {};
@@ -150,229 +141,7 @@ void inicializarSistema() {
 }
 
 // ============================================================
-// 4. GUARDAR Y CARGAR DATOS EN UN ARCHIVO
-// El archivo se crea en la misma carpeta desde donde se ejecuta
-// el programa. Nombre: campuspark_datos.txt
-// ============================================================
-
-bool guardarDatos() {
-    if (pisosActivos < 2 || pisosActivos > MAX_PISOS ||
-        plazasActivas < 3 || plazasActivas > MAX_PLAZAS) {
-        return false;
-    }
-
-    const string temporal = ARCHIVO_DATOS + ".tmp";
-    ofstream archivo(temporal, ios::trunc);
-    if (!archivo) {
-        return false;
-    }
-
-    archivo << "CAMPUSPARK_V2\n";
-    archivo << pisosActivos << ' ' << plazasActivas << '\n';
-    archivo << nSalidas << ' ' << nActivos << '\n';
-
-    for (int i = 0; i < pisosActivos; i++) {
-        for (int j = 0; j < plazasActivas; j++) {
-            string placa = (estado[i][j] == 1) ? placaActiva[i][j] : "-";
-            int entrada = (estado[i][j] == 1) ? entradaMin[i][j] : 0;
-            archivo << estado[i][j] << ' ' << placa << ' ' << entrada << '\n';
-        }
-    }
-
-    for (int i = 0; i < nSalidas; i++) {
-        archivo << histPlaca[i] << ' '
-                << histPiso[i] << ' '
-                << histPlaza[i] << ' '
-                << histEntrada[i] << ' '
-                << histSalida[i] << ' '
-                << histDuracion[i] << ' '
-                << histCobro[i] << '\n';
-    }
-
-    archivo.close();
-    if (archivo.fail()) {
-        return false;
-    }
-
-    // Primero se termina el temporal. El archivo anterior queda como respaldo.
-    error_code error;
-    bool hayAnterior = filesystem::exists(ARCHIVO_DATOS, error);
-    if (error) return false;
-    if (hayAnterior) {
-        filesystem::remove(ARCHIVO_RESPALDO, error);
-        if (error) return false;
-        filesystem::rename(ARCHIVO_DATOS, ARCHIVO_RESPALDO, error);
-        if (error) return false;
-    }
-    filesystem::rename(temporal, ARCHIVO_DATOS, error);
-    if (error) {
-        if (hayAnterior) {
-            error_code errorRestauracion;
-            filesystem::rename(ARCHIVO_RESPALDO, ARCHIVO_DATOS, errorRestauracion);
-        }
-        return false;
-    }
-    return true;
-}
-
-void guardarDatosConAviso() {
-    if (!guardarDatos()) {
-        cout << "Aviso: no se pudieron guardar los datos en "
-             << ARCHIVO_DATOS << "." << endl;
-    }
-}
-
-bool existeArchivoDatos() {
-    ifstream archivo(ARCHIVO_DATOS);
-    if (archivo.good()) return true;
-    ifstream respaldo(ARCHIVO_RESPALDO);
-    return respaldo.good();
-}
-
-bool cargarDatosGuardados(const string &nombreArchivo) {
-    ifstream archivo(nombreArchivo);
-    if (!archivo) {
-        return false;
-    }
-
-    string firma;
-    int pisosGuardados, plazasGuardadas;
-    int salidasGuardadas, activosGuardados;
-
-    if (!(archivo >> firma >> pisosGuardados >> plazasGuardadas
-                  >> salidasGuardadas >> activosGuardados)) {
-        return false;
-    }
-
-    if ((firma != "CAMPUSPARK_V1" && firma != "CAMPUSPARK_V2") ||
-        pisosGuardados < 2 || pisosGuardados > MAX_PISOS ||
-        plazasGuardadas < 3 || plazasGuardadas > MAX_PLAZAS ||
-        salidasGuardadas < 0 || salidasGuardadas > MAX_HISTORIAL ||
-        activosGuardados < 0 || activosGuardados > MAX_HISTORIAL ||
-        salidasGuardadas + activosGuardados > MAX_HISTORIAL) {
-        return false;
-    }
-
-    inicializarSistema();
-    pisosActivos = pisosGuardados;
-    plazasActivas = plazasGuardadas;
-
-    int activosEncontrados = 0;
-
-    for (int i = 0; i < pisosActivos; i++) {
-        for (int j = 0; j < plazasActivas; j++) {
-            int estadoLeido, entradaLeida;
-            string placaLeida;
-
-            if (!(archivo >> estadoLeido >> placaLeida >> entradaLeida)) {
-                return false;
-            }
-
-            if (estadoLeido < 0 || estadoLeido > 2) {
-                return false;
-            }
-
-            if (estadoLeido == 1) {
-                placaLeida = normalizarPlaca(placaLeida);
-
-                if (!validarPlaca(placaLeida) ||
-                    entradaLeida < 0 || entradaLeida > (firma == "CAMPUSPARK_V1" ? 1439 : MAX_MINUTOS)) {
-                    return false;
-                }
-
-                // Evitar placas activas duplicadas en el archivo.
-                for (int x = 0; x <= i; x++) {
-                    int limiteColumna = (x == i) ? j : plazasActivas;
-                    for (int y = 0; y < limiteColumna; y++) {
-                        if (estado[x][y] == 1 && placaActiva[x][y] == placaLeida) {
-                            return false;
-                        }
-                    }
-                }
-
-                placaActiva[i][j] = placaLeida;
-                entradaMin[i][j] = entradaLeida;
-                activosEncontrados++;
-            } else {
-                if (placaLeida != "-" || entradaLeida != 0) {
-                    return false;
-                }
-            }
-
-            estado[i][j] = estadoLeido;
-        }
-    }
-
-    if (activosEncontrados != activosGuardados) {
-        return false;
-    }
-
-    for (int i = 0; i < salidasGuardadas; i++) {
-        string placa;
-        int piso, plaza, entrada, salida, duracion, cobro;
-
-        if (!(archivo >> placa >> piso >> plaza >> entrada >> salida
-                      >> duracion >> cobro)) {
-            return false;
-        }
-
-        placa = normalizarPlaca(placa);
-
-        if (!validarPlaca(placa) ||
-            piso < 1 || piso > pisosActivos ||
-            plaza < 1 || plaza > plazasActivas ||
-            entrada < 0 || entrada > MAX_MINUTOS ||
-            salida < 0 || salida > MAX_MINUTOS ||
-            duracion < 1 || duracion > MAX_MINUTOS ||
-            cobro < 0) {
-            return false;
-        }
-
-        if (firma == "CAMPUSPARK_V1") {
-            if (entrada > 1439 || salida > 1439 || duracion > 1439) return false;
-            if (salida < entrada) salida += 1440;
-        }
-        if (salida <= entrada || salida - entrada != duracion ||
-            cobro != 5 + ((duracion + 59) / 60 - 1) * 3) {
-            return false;
-        }
-
-        histPlaca[i] = placa;
-        histPiso[i] = piso;
-        histPlaza[i] = plaza;
-        histEntrada[i] = entrada;
-        histSalida[i] = salida;
-        histDuracion[i] = duracion;
-        histCobro[i] = cobro;
-    }
-
-    string sobrante;
-    if (archivo >> sobrante) return false;
-
-    if (firma == "CAMPUSPARK_V1") {
-        cout << "El archivo antiguo no guarda fechas." << endl;
-        cout << "Indique la fecha base para sus entradas; revise el historial migrado." << endl;
-        int diaBase;
-        if (!leerFecha("Fecha base (AAAA-MM-DD): ", diaBase)) return false;
-        for (int i = 0; i < pisosActivos; i++) {
-            for (int j = 0; j < plazasActivas; j++) {
-                if (estado[i][j] == 1) entradaMin[i][j] += diaBase * 1440;
-            }
-        }
-        for (int i = 0; i < salidasGuardadas; i++) {
-            if (histSalida[i] > MAX_MINUTOS - diaBase * 1440) return false;
-            histEntrada[i] += diaBase * 1440;
-            histSalida[i] += diaBase * 1440;
-        }
-    }
-
-    nSalidas = salidasGuardadas;
-    nActivos = activosGuardados;
-    return true;
-}
-
-// ============================================================
-// 5. CONFIGURAR ESTACIONAMIENTO
+// 4. CONFIGURAR ESTACIONAMIENTO
 // ============================================================
 
 bool configurarEstacionamiento() {
@@ -411,7 +180,7 @@ bool configurarEstacionamiento() {
 }
 
 // ============================================================
-// 6. MOSTRAR MAPA DEL ESTACIONAMIENTO
+// 5. MOSTRAR MAPA DEL ESTACIONAMIENTO
 // ============================================================
 
 void mostrarMapa() {
@@ -468,20 +237,8 @@ void mostrarMapa() {
 }
 
 // ============================================================
-// 7. BUSCAR PLACA ACTIVA
+// 6. BUSCAR PLACA ACTIVA
 // ============================================================
-
-bool placaYaActiva(const string &placa) {
-    for (int i = 0; i < pisosActivos; i++) {
-        for (int j = 0; j < plazasActivas; j++) {
-            if (estado[i][j] == 1 && placaActiva[i][j] == placa) {
-                return true;
-            }
-        }
-    }
-
-    return false;
-}
 
 bool buscarVehiculoActivo(const string &placa, int &fila, int &columna) {
     for (int i = 0; i < pisosActivos; i++) {
@@ -498,7 +255,7 @@ bool buscarVehiculoActivo(const string &placa, int &fila, int &columna) {
 }
 
 // ============================================================
-// 8. VALIDAR Y CONVERTIR HORA A MINUTOS
+// 7. VALIDAR Y CONVERTIR HORA A MINUTOS
 // ============================================================
 
 bool convertirHoraAMinutos(const string &hora, int &minutos) {
@@ -525,11 +282,6 @@ bool convertirHoraAMinutos(const string &hora, int &minutos) {
 }
 
 string minutosAHora(int minutos) {
-    minutos %= 1440;
-    if (minutos < 0) {
-        minutos += 1440;
-    }
-
     int horas = minutos / 60;
     int mins = minutos % 60;
 
@@ -539,72 +291,24 @@ string minutosAHora(int minutos) {
     return textoHoras + ":" + textoMinutos;
 }
 
-// Las fechas se convierten contando los dias desde el anio 2000.
-// Se mantienen los arreglos y los enteros usados en el proyecto.
-bool esBisiesto(int anio) {
-    return anio % 400 == 0 || (anio % 4 == 0 && anio % 100 != 0);
-}
-
-int diasDelMes(int mes, int anio) {
-    int dias[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    if (mes == 2 && esBisiesto(anio)) return 29;
-    return dias[mes - 1];
-}
-
-bool convertirFechaADia(const string &fecha, int &dia) {
-    if (fecha.size() != 10 || fecha[4] != '-' || fecha[7] != '-') return false;
-    for (int i = 0; i < 10; i++) {
-        if (i != 4 && i != 7 && !isdigit(static_cast<unsigned char>(fecha[i]))) {
-            return false;
-        }
-    }
-    int anio = stoi(fecha.substr(0, 4));
-    int mes = stoi(fecha.substr(5, 2));
-    int fechaDia = stoi(fecha.substr(8, 2));
-    if (anio < 2000 || anio > 2099 || mes < 1 || mes > 12) return false;
-    if (fechaDia < 1 || fechaDia > diasDelMes(mes, anio)) return false;
-    dia = fechaDia - 1;
-    for (int a = 2000; a < anio; a++) dia += esBisiesto(a) ? 366 : 365;
-    for (int m = 1; m < mes; m++) dia += diasDelMes(m, anio);
-    return true;
-}
-
-bool leerFecha(const string &mensaje, int &dia) {
-    string fecha;
+bool leerHora(const string &mensaje, int &minutos) {
+    string texto;
     while (true) {
         cout << mensaje;
-        if (!getline(cin, fecha)) return false;
-        if (convertirFechaADia(fecha, dia)) return true;
-        cout << "Error: use una fecha valida AAAA-MM-DD entre 2000 y 2099." << endl;
+        if (!getline(cin, texto)) return false;
+        if (convertirHoraAMinutos(texto, minutos)) return true;
+        cout << "Error: hora invalida. Use HH:MM entre 00:00 y 23:59." << endl;
     }
-}
-
-string minutosAFechaHora(int minutos) {
-    int dia = minutos / 1440;
-    int anio = 2000;
-    while (dia >= (esBisiesto(anio) ? 366 : 365)) {
-        dia -= esBisiesto(anio) ? 366 : 365;
-        anio++;
-    }
-    int mes = 1;
-    while (dia >= diasDelMes(mes, anio)) {
-        dia -= diasDelMes(mes, anio);
-        mes++;
-    }
-    ostringstream texto;
-    texto << anio << '-' << setfill('0') << setw(2) << mes << '-'
-          << setw(2) << dia + 1 << ' ' << minutosAHora(minutos);
-    return texto.str();
 }
 
 // ============================================================
-// 9. CALCULAR COBRO
+// 8. CALCULAR COBRO
 // Primera hora o fraccion: Bs 5.
 // Cada hora adicional iniciada: Bs 3.
 // ============================================================
 
-int calcularCobro(int duracionMin) {
-    int horasCobradas = (duracionMin + 59) / 60;
+int calcularCobro(int duracionMin, int &horasCobradas) {
+    horasCobradas = (duracionMin + 59) / 60;
 
     if (horasCobradas <= 0) {
         return 0;
@@ -614,7 +318,7 @@ int calcularCobro(int duracionMin) {
 }
 
 // ============================================================
-// 10. REGISTRAR INGRESO
+// 9. REGISTRAR INGRESO
 // ============================================================
 
 void registrarIngreso() {
@@ -624,7 +328,7 @@ void registrarIngreso() {
     cout << "========================================" << endl;
 
     if (nSalidas + nActivos >= MAX_HISTORIAL) {
-        cout << "Error: historial lleno. Use la opcion 10 para archivarlo." << endl;
+        cout << "Error: historial lleno. No se admiten mas ingresos." << endl;
         return;
     }
 
@@ -658,9 +362,10 @@ void registrarIngreso() {
             continue;
         }
 
-        if (placaYaActiva(placa)) {
+        int fila, columna;
+        if (buscarVehiculoActivo(placa, fila, columna)) {
             cout << "Error: esta placa ya esta estacionada." << endl;
-            continue;
+            return;
         }
 
         break;
@@ -669,54 +374,25 @@ void registrarIngreso() {
     int piso, plaza;
     int i, j;
 
-    // Si la plaza esta ocupada o en mantenimiento, se vuelve a
-    // solicitar piso y plaza sin cancelar todo el ingreso.
-    while (true) {
-        if (!leerEnteroEnRango("Ingrese el piso: ", 1, pisosActivos, piso)) {
-            return;
-        }
-
-        if (!leerEnteroEnRango("Ingrese la plaza: ", 1, plazasActivas, plaza)) {
-            return;
-        }
-
-        i = piso - 1;
-        j = plaza - 1;
-
-        if (estado[i][j] == 1) {
-            cout << "Error: la plaza esta ocupada. Seleccione otra plaza." << endl;
-            continue;
-        }
-
-        if (estado[i][j] == 2) {
-            cout << "Error: la plaza esta en mantenimiento. Seleccione otra plaza." << endl;
-            continue;
-        }
-
-        break;
+    if (!leerEnteroEnRango("Ingrese el piso: ", 1, pisosActivos, piso)) return;
+    if (!leerEnteroEnRango("Ingrese la plaza: ", 1, plazasActivas, plaza)) return;
+    i = piso - 1;
+    j = plaza - 1;
+    if (estado[i][j] == 1) {
+        cout << "Error: la plaza esta ocupada." << endl;
+        return;
+    }
+    if (estado[i][j] == 2) {
+        cout << "Error: la plaza esta en mantenimiento." << endl;
+        return;
     }
 
-    int diaEntrada;
-    if (!leerFecha("Fecha de ingreso (AAAA-MM-DD): ", diaEntrada)) return;
-    string hora;
     int minutosEntrada;
-
-    while (true) {
-        cout << "Ingrese la hora de ingreso (HH:MM): ";
-        if (!getline(cin, hora)) {
-            return;
-        }
-
-        if (convertirHoraAMinutos(hora, minutosEntrada)) {
-            break;
-        }
-
-        cout << "Error: hora invalida. Use HH:MM entre 00:00 y 23:59." << endl;
-    }
+    if (!leerHora("Hora de ingreso (HH:MM): ", minutosEntrada)) return;
 
     estado[i][j] = 1;
     placaActiva[i][j] = placa;
-    entradaMin[i][j] = diaEntrada * 1440 + minutosEntrada;
+    entradaMin[i][j] = minutosEntrada;
     nActivos++;
 
     cout << endl;
@@ -726,15 +402,13 @@ void registrarIngreso() {
     cout << "Placa: " << placa << endl;
     cout << "Piso: " << piso << endl;
     cout << "Plaza: " << plaza << endl;
-    cout << "Ingreso: " << minutosAFechaHora(entradaMin[i][j]) << endl;
+    cout << "Ingreso: " << minutosAHora(entradaMin[i][j]) << endl;
     cout << "Vehiculos activos: " << nActivos << endl;
 
-    guardarDatosConAviso();
 }
 
 // ============================================================
-// 11. REGISTRAR SALIDA
-// La fecha y hora permiten estancias de 24 horas o varios dias.
+// 10. REGISTRAR SALIDA
 // ============================================================
 
 void registrarSalida() {
@@ -775,23 +449,15 @@ void registrarSalida() {
         return;
     }
 
-    string horaSalida;
+    // A las 23:59 no queda una hora posterior valida en esta jornada.
+    if (entradaMin[fila][columna] == 1439) {
+        cout << "No hay una hora posterior en el mismo dia. El vehiculo sigue activo." << endl;
+        return;
+    }
+
     int salidaMinutos;
-    int diaSalida;
-
     while (true) {
-        if (!leerFecha("Fecha de salida (AAAA-MM-DD): ", diaSalida)) return;
-        cout << "Ingrese la hora de salida (HH:MM): ";
-        if (!getline(cin, horaSalida)) {
-            return;
-        }
-
-        if (!convertirHoraAMinutos(horaSalida, salidaMinutos)) {
-            cout << "Error: hora invalida. Use HH:MM entre 00:00 y 23:59." << endl;
-            continue;
-        }
-
-        salidaMinutos += diaSalida * 1440;
+        if (!leerHora("Hora de salida (HH:MM): ", salidaMinutos)) return;
         if (salidaMinutos <= entradaMin[fila][columna]) {
             cout << "Error: la salida debe ser posterior al ingreso." << endl;
             continue;
@@ -803,7 +469,8 @@ void registrarSalida() {
     int entrada = entradaMin[fila][columna];
     int duracion = salidaMinutos - entrada;
 
-    int cobro = calcularCobro(duracion);
+    int horasCobradas;
+    int cobro = calcularCobro(duracion, horasCobradas);
     int posicion = nSalidas;
 
     histPlaca[posicion] = placa;
@@ -829,19 +496,19 @@ void registrarSalida() {
     cout << "Placa: " << placa << endl;
     cout << "Piso: " << fila + 1 << endl;
     cout << "Plaza: " << columna + 1 << endl;
-    cout << "Fecha y hora de entrada: " << minutosAFechaHora(entrada) << endl;
-    cout << "Fecha y hora de salida: " << minutosAFechaHora(salidaMinutos) << endl;
+    cout << "Hora de entrada: " << minutosAHora(entrada) << endl;
+    cout << "Hora de salida: " << minutosAHora(salidaMinutos) << endl;
     cout << "Duracion: " << duracion << " minutos" << endl;
+    cout << "Horas cobradas: " << horasCobradas << endl;
     cout << "Cobro total: Bs " << cobro << endl;
     cout << "Vehiculos activos: " << nActivos << endl;
     cout << "Salidas registradas: " << nSalidas << endl;
     cout << "========================================" << endl;
 
-    guardarDatosConAviso();
 }
 
 // ============================================================
-// 12. BUSCAR VEHICULO POR PLACA
+// 11. BUSCAR VEHICULO POR PLACA
 // ============================================================
 
 void buscarVehiculo() {
@@ -886,13 +553,13 @@ void buscarVehiculo() {
     cout << "Placa: " << placa << endl;
     cout << "Piso: " << fila + 1 << endl;
     cout << "Plaza: " << columna + 1 << endl;
-    cout << "Fecha y hora de ingreso: " << minutosAFechaHora(entradaMin[fila][columna]) << endl;
+    cout << "Hora de ingreso: " << minutosAHora(entradaMin[fila][columna]) << endl;
     cout << "Estado: OCUPADO" << endl;
     cout << "========================================" << endl;
 }
 
 // ============================================================
-// 13. ADMINISTRAR MANTENIMIENTO
+// 12. ADMINISTRAR MANTENIMIENTO
 // ============================================================
 
 void administrarMantenimiento() {
@@ -950,7 +617,6 @@ void administrarMantenimiento() {
         cout << "Piso: " << piso << endl;
         cout << "Plaza: " << plaza << endl;
         cout << "Estado: MANTENIMIENTO" << endl;
-        guardarDatosConAviso();
     } else if (opcion == 2) {
         if (estado[i][j] == 0) {
             cout << "La plaza ya esta libre." << endl;
@@ -968,12 +634,11 @@ void administrarMantenimiento() {
         cout << "Piso: " << piso << endl;
         cout << "Plaza: " << plaza << endl;
         cout << "Estado: LIBRE" << endl;
-        guardarDatosConAviso();
     }
 }
 
 // ============================================================
-// 14. ESTADO DE OCUPACION
+// 13. ESTADO DE OCUPACION
 // ============================================================
 
 void mostrarEstadoOcupacion() {
@@ -1037,7 +702,7 @@ void mostrarEstadoOcupacion() {
 }
 
 // ============================================================
-// 15. MOSTRAR VEHICULOS QUE SIGUEN ACTIVOS
+// 14. MOSTRAR VEHICULOS QUE SIGUEN ACTIVOS
 // ============================================================
 
 void mostrarVehiculosActivos() {
@@ -1054,7 +719,7 @@ void mostrarVehiculosActivos() {
                 cout << "- Placa: " << placaActiva[i][j]
                      << " | Piso: " << i + 1
                      << " | Plaza: " << j + 1
-                     << " | Entrada: " << minutosAFechaHora(entradaMin[i][j])
+                     << " | Entrada: " << minutosAHora(entradaMin[i][j])
                      << endl;
             }
         }
@@ -1062,7 +727,7 @@ void mostrarVehiculosActivos() {
 }
 
 // ============================================================
-// 16. HISTORIAL DE SALIDAS
+// 15. HISTORIAL DE SALIDAS
 // ============================================================
 
 void mostrarHistorialSalidas() {
@@ -1084,8 +749,8 @@ void mostrarHistorialSalidas() {
         cout << "Placa: " << histPlaca[i] << endl;
         cout << "Piso: " << histPiso[i] << endl;
         cout << "Plaza: " << histPlaza[i] << endl;
-        cout << "Fecha y hora de entrada: " << minutosAFechaHora(histEntrada[i]) << endl;
-        cout << "Fecha y hora de salida: " << minutosAFechaHora(histSalida[i]) << endl;
+        cout << "Hora de entrada: " << minutosAHora(histEntrada[i]) << endl;
+        cout << "Hora de salida: " << minutosAHora(histSalida[i]) << endl;
         cout << "Duracion: " << histDuracion[i] << " minutos" << endl;
         cout << "Cobro: Bs " << histCobro[i] << endl;
     }
@@ -1097,7 +762,7 @@ void mostrarHistorialSalidas() {
 }
 
 // ============================================================
-// 17. RANKING DE COBROS
+// 16. RANKING DE COBROS
 // ============================================================
 
 void mostrarRankingCobros() {
@@ -1149,8 +814,8 @@ void mostrarRankingCobros() {
 }
 
 // ============================================================
-// 18. CIERRE DEL DIA
-// Consulta los cobros segun la fecha de salida, sin borrar registros.
+// 17. CIERRE DEL DIA
+// El cierre consulta todas las salidas sin modificar el historial.
 // No borra los registros ni expulsa los vehiculos activos.
 // ============================================================
 
@@ -1160,15 +825,12 @@ void mostrarCierreDia() {
     cout << "             CIERRE DEL DIA" << endl;
     cout << "========================================" << endl;
 
-    int diaCierre;
-    if (!leerFecha("Fecha del cierre (AAAA-MM-DD): ", diaCierre)) return;
     int salidasDelDia = 0;
     long long totalRecaudado = 0;
     long long totalDuracion = 0;
     int salidasPorPiso[MAX_PISOS] = {};
 
     for (int i = 0; i < nSalidas; i++) {
-        if (histSalida[i] / 1440 != diaCierre) continue;
         salidasDelDia++;
         totalRecaudado += histCobro[i];
         totalDuracion += histDuracion[i];
@@ -1196,7 +858,6 @@ void mostrarCierreDia() {
     cout << "       RESUMEN GENERAL DEL DIA" << endl;
     cout << "========================================" << endl;
     cout << "Total recaudado: Bs " << totalRecaudado << endl;
-    cout << "Fecha consultada: " << minutosAFechaHora(diaCierre * 1440).substr(0, 10) << endl;
     cout << "Cantidad de salidas: " << salidasDelDia << endl;
     cout << fixed << setprecision(2);
     cout << "Duracion promedio: " << promedioDuracion << " minutos" << endl;
@@ -1218,58 +879,7 @@ void mostrarCierreDia() {
     cout << "       CIERRE COMPLETADO" << endl;
     cout << "========================================" << endl;
 }
-
-// Guarda el historial completo en otro archivo para liberar los 500 espacios.
-// Los vehiculos activos se conservan en sus plazas.
-void archivarHistorial() {
-    if (nSalidas == 0) {
-        cout << "No hay salidas para archivar." << endl;
-        return;
-    }
-    cout << "El historial archivado ya no aparecera en el cierre ni en el ranking." << endl;
-    int confirmar;
-    if (!leerEnteroEnRango("Archivar todas las salidas? (1=si, 0=no): ", 0, 1, confirmar)
-        || confirmar == 0) return;
-
-    string nombre;
-    int numero = 1;
-    error_code error;
-    do {
-        nombre = "campuspark_historial_" + to_string(numero++) + ".txt";
-        bool existe = filesystem::exists(nombre, error);
-        if (error) {
-            cout << "No se pudo preparar el archivo del historial." << endl;
-            return;
-        }
-        if (!existe) break;
-    } while (true);
-
-    ofstream archivo(nombre);
-    archivo << "Placa;Piso;Plaza;Entrada;Salida;Minutos;Cobro Bs\n";
-    for (int i = 0; i < nSalidas; i++) {
-        archivo << histPlaca[i] << ';' << histPiso[i] << ';' << histPlaza[i] << ';'
-                << minutosAFechaHora(histEntrada[i]) << ';'
-                << minutosAFechaHora(histSalida[i]) << ';'
-                << histDuracion[i] << ';' << histCobro[i] << '\n';
-    }
-    archivo.close();
-    if (archivo.fail()) {
-        cout << "No se pudo archivar. El historial se conserva en el sistema." << endl;
-        return;
-    }
-    int salidasAnteriores = nSalidas;
-    nSalidas = 0;
-    if (!guardarDatos()) {
-        nSalidas = salidasAnteriores;
-        cout << "No se pudo guardar. El historial sigue activo; la copia esta en " << nombre << endl;
-        return;
-    }
-    cout << "Historial guardado en " << nombre << ". Vehiculos activos conservados: "
-         << nActivos << endl;
-}
-
-// ============================================================
-// 19. MENU PRINCIPAL
+// 18. MENU PRINCIPAL
 // ============================================================
 
 int main() {
@@ -1278,60 +888,7 @@ int main() {
     cout << "     SISTEMA DE ESTACIONAMIENTO UPSA" << endl;
     cout << "========================================" << endl;
 
-    bool sistemaCargado = false;
-
-    if (existeArchivoDatos()) {
-        cout << endl;
-        cout << "Se encontraron datos guardados de una ejecucion anterior." << endl;
-        cout << "1. Continuar con los datos guardados" << endl;
-        cout << "2. Iniciar un estacionamiento nuevo" << endl;
-
-        int opcionDatos;
-        if (!leerEnteroEnRango("Seleccione una opcion (1-2): ", 1, 2, opcionDatos)) {
-            return 1;
-        }
-
-        if (opcionDatos == 1) {
-            bool cargado = cargarDatosGuardados(ARCHIVO_DATOS);
-            if (!cargado) {
-                cout << "Intentando recuperar el respaldo..." << endl;
-                cargado = cargarDatosGuardados(ARCHIVO_RESPALDO);
-                if (cargado) {
-                    error_code error;
-                    filesystem::copy_file(ARCHIVO_RESPALDO, ARCHIVO_DATOS,
-                                          filesystem::copy_options::overwrite_existing, error);
-                    if (error) {
-                        cout << "No se pudo restaurar el archivo. Se conservan los originales." << endl;
-                        return 1;
-                    }
-                    cout << "Respaldo recuperado: puede faltar la ultima operacion." << endl;
-                }
-            }
-            if (cargado) {
-                sistemaCargado = true;
-                cout << endl;
-                cout << "Datos cargados correctamente." << endl;
-                cout << "Pisos activos: " << pisosActivos << endl;
-                cout << "Plazas por piso: " << plazasActivas << endl;
-                cout << "Vehiculos activos: " << nActivos << endl;
-                cout << "Salidas registradas: " << nSalidas << endl;
-            } else {
-                cout << "Aviso: el archivo de datos no es valido o esta danado." << endl;
-                cout << "Se conservan los archivos para su revision. No se guardaran cambios." << endl;
-                return 1;
-            }
-        } else {
-            cout << "Se iniciara un estacionamiento nuevo." << endl;
-        }
-    }
-
-    if (!sistemaCargado) {
-        if (!configurarEstacionamiento()) {
-            cout << "No se pudo configurar el estacionamiento." << endl;
-            return 1;
-        }
-        guardarDatosConAviso();
-    }
+    if (!configurarEstacionamiento()) return 0;
 
     int opcion;
     bool continuar = true;
@@ -1350,11 +907,10 @@ int main() {
         cout << "7. Historial de salidas" << endl;
         cout << "8. Ranking de cobros" << endl;
         cout << "9. Cierre del dia" << endl;
-        cout << "10. Archivar historial de salidas" << endl;
         cout << "0. Terminar" << endl;
         cout << "========================================" << endl;
 
-        if (!leerEnteroEnRango("Seleccione una opcion (0-10): ", 0, 10, opcion)) {
+        if (!leerEnteroEnRango("Seleccione una opcion (0-9): ", 0, 9, opcion)) {
             break;
         }
 
@@ -1398,10 +954,6 @@ int main() {
                 mostrarCierreDia();
                 break;
 
-            case 10:
-                archivarHistorial();
-                break;
-
             case 0:
                 continuar = false;
                 cout << endl;
@@ -1411,11 +963,6 @@ int main() {
                 break;
         }
     } while (continuar);
-
-    // Guardado final por seguridad.
-    if (pisosActivos >= 2 && plazasActivas >= 3) {
-        guardarDatosConAviso();
-    }
 
     return 0;
 }
