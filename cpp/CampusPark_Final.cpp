@@ -31,7 +31,7 @@ int estado[MAX_PISOS][MAX_PLAZAS] = {};
 string placaActiva[MAX_PISOS][MAX_PLAZAS] = {};
 int entradaMin[MAX_PISOS][MAX_PLAZAS] = {};
 
-// Historial de salidas
+// Siete arreglos de 500 salidas. El mismo indice k identifica una salida en todos.
 string histPlaca[MAX_HISTORIAL];
 int histPiso[MAX_HISTORIAL] = {};
 int histPlaza[MAX_HISTORIAL] = {};
@@ -804,15 +804,15 @@ void registrarSalida() {
     int duracion = salidaMinutos - entrada;
 
     int cobro = calcularCobro(duracion);
-    int posicion = nSalidas;
+    int k = nSalidas;
 
-    histPlaca[posicion] = placa;
-    histPiso[posicion] = fila + 1;
-    histPlaza[posicion] = columna + 1;
-    histEntrada[posicion] = entrada;
-    histSalida[posicion] = salidaMinutos;
-    histDuracion[posicion] = duracion;
-    histCobro[posicion] = cobro;
+    histPlaca[k] = placa;
+    histPiso[k] = fila + 1;
+    histPlaza[k] = columna + 1;
+    histEntrada[k] = entrada;
+    histSalida[k] = salidaMinutos;
+    histDuracion[k] = duracion;
+    histCobro[k] = cobro;
 
     nSalidas++;
 
@@ -1076,18 +1076,18 @@ void mostrarHistorialSalidas() {
         return;
     }
 
-    for (int i = 0; i < nSalidas; i++) {
+    for (int k = 0; k < nSalidas; k++) {
         cout << endl;
         cout << "----------------------------------------" << endl;
-        cout << "SALIDA #" << i + 1 << endl;
+        cout << "SALIDA #" << k + 1 << endl;
         cout << "----------------------------------------" << endl;
-        cout << "Placa: " << histPlaca[i] << endl;
-        cout << "Piso: " << histPiso[i] << endl;
-        cout << "Plaza: " << histPlaza[i] << endl;
-        cout << "Fecha y hora de entrada: " << minutosAFechaHora(histEntrada[i]) << endl;
-        cout << "Fecha y hora de salida: " << minutosAFechaHora(histSalida[i]) << endl;
-        cout << "Duracion: " << histDuracion[i] << " minutos" << endl;
-        cout << "Cobro: Bs " << histCobro[i] << endl;
+        cout << "Placa: " << histPlaca[k] << endl;
+        cout << "Piso: " << histPiso[k] << endl;
+        cout << "Plaza: " << histPlaza[k] << endl;
+        cout << "Fecha y hora de entrada: " << minutosAFechaHora(histEntrada[k]) << endl;
+        cout << "Fecha y hora de salida: " << minutosAFechaHora(histSalida[k]) << endl;
+        cout << "Duracion: " << histDuracion[k] << " minutos" << endl;
+        cout << "Cobro: Bs " << histCobro[k] << endl;
     }
 
     cout << endl;
@@ -1131,15 +1131,15 @@ void mostrarRankingCobros() {
     int limite = (nSalidas > 5) ? 5 : nSalidas;
 
     for (int i = 0; i < limite; i++) {
-        int posicion = orden[i];
+        int k = orden[i];
 
         cout << endl;
         cout << "----------------------------------------" << endl;
         cout << "PUESTO " << i + 1 << endl;
-        cout << "Placa: " << histPlaca[posicion] << endl;
-        cout << "Piso: " << histPiso[posicion] << endl;
-        cout << "Plaza: " << histPlaza[posicion] << endl;
-        cout << "Cobro: Bs " << histCobro[posicion] << endl;
+        cout << "Placa: " << histPlaca[k] << endl;
+        cout << "Piso: " << histPiso[k] << endl;
+        cout << "Plaza: " << histPlaza[k] << endl;
+        cout << "Cobro: Bs " << histCobro[k] << endl;
     }
 
     cout << endl;
