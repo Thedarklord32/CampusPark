@@ -1,0 +1,5 @@
+Declaración de uso de inteligencia artificial
+
+Se utilizó ChatGPT (Codex) para comparar la consigna con el repositorio, adaptar el programa de consola a una jornada, unificar validaciones, preparar pruebas automatizadas, ejecutar verificaciones y redactar la documentación y los diagramas.
+
+El trabajo partió del código existente en CampusPark, que ya incluía matrices, historial, tarifas, mantenimiento y reportes. El equipo proporcionó el proyecto y la consigna, pidió la revisión y confirmó la composición del grupo. Las modificaciones de esta revisión fueron implementadas con asistencia de IA. El historial de Git permite distinguir la versión previa de los cambios del PR.
