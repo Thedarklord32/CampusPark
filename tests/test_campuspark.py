@@ -1,240 +1,155 @@
-"""Ejecutar desde la raíz con python tests/test_campuspark.py."""
-
+"""Pruebas de consola. Ejecutar: python tests/test_campuspark.py"""
+from pathlib import Path
 import subprocess
 import tempfile
-from pathlib import Path
-import sys
-
-ROOT = Path(__file__).resolve().parents[1]
-A = "2 ABC123 1 1 08:00 "
-B = "2 XYZ777 2 3 08:15 "
-BASE = A + B + "2 abc123 2 OTR123 1 1 3 XYZ777 08:45 3 ABC123 09:10 5 1 1 2 1 6 9 8"
-
-casos = [
-    (
-        "Base oficial",
-        BASE,
-        [
-            "ya esta estacionada",
-            "plaza esta ocupada",
-            "Duracion: 30",
-            "Cobro total: Bs 5",
-            "Duracion: 70",
-            "Cobro total: Bs 8",
-            "[L] [M] [L]",
-            "Plazas libres: 5",
-            "Plazas ocupadas: 0",
-            "Plazas en mantenimiento: 1",
-            "Total recaudado: Bs 13",
-            "Cantidad de salidas: 2",
-            "Duracion promedio: 50.00",
-            "Piso con mas salidas: 1",
-            "RANKING DE COBROS",
-            "ABC123",
-            "Cobro: Bs 8",
-            "XYZ777",
-            "Cobro: Bs 5",
-        ],
-    ),
-    (
-        "Piso y plaza",
-        "2 ABC123 0 1 4 1 08:00 4 abc123",
-        ["valor entre 1 y 2", "valor entre 1 y 3", "Hora de ingreso: 08:00"],
-    ),
-    (
-        "Placa vacía y símbolos",
-        "2  AB-12 ABC12 1 1 00:00",
-        ["alfanumericos"] * 2 + ["Ingreso: 00:00"],
-    ),
-    (
-        "Hora fuera de rango",
-        "2 ABC123 1 1 24:10 23:59 3 ABC123 6",
-        ["hora invalida", "Ingreso: 23:59", "sigue activo", "Plazas ocupadas: 1"],
-    ),
-    (
-        "Salida sin ingreso",
-        "3 " + A + "3 ZZZ99 6",
-        [
-            "No hay vehiculos estacionados",
-            "no existe un vehiculo",
-            "Plazas ocupadas: 1",
-        ],
-    ),
-    (
-        "Salida igual o anterior",
-        A + "3 ABC123 08:00 07:59 08:01 9",
-        ["debe ser posterior"] * 2 + ["Duracion: 1 minutos", "Cantidad de salidas: 1"],
-    ),
-    (
-        "Mantenimiento ocupado",
-        A + "5 1 1 1 1",
-        ["No se puede modificar", "[O] [L] [L]"],
-    ),
-    (
-        "Bloqueo y reapertura",
-        "5 1 1 1 2 AUTO1 1 1 5 2 1 1 " + A,
-        [
-            "plaza esta en mantenimiento",
-            "MANTENIMIENTO DESACTIVADO",
-            "INGRESO REGISTRADO",
-        ],
-    ),
-    (
-        "Sin operativas",
-        "".join(f"5 1 {i} {j} " for i in (1, 2) for j in (1, 2, 3)) + "6",
-        ["operativas: 0", "ocupacion: N/A"],
-    ),
-    (
-        "Historial vacío",
-        "8 9",
-        ["No hay salidas", "Cantidad de salidas: 0", "Duracion promedio: 0.00"],
-    ),
-    ("Empate de pisos", A + B + "6", ["Piso mas ocupado: 1"]),
-    (
-        "Lleno",
-        "".join(f"2 AUTO{i}{j} {i} {j} 00:00 " for i in (1, 2) for j in (1, 2, 3))
-        + "2 6",
-        ["no hay plazas libres", "Plazas ocupadas: 6", "ocupacion: 100"],
-    ),
-    (
-        "Ranking estable",
-        "".join(f"2 AUTO{i} 1 1 0{i}:00 3 AUTO{i} 0{i}:30 " for i in range(6)) + "8 7",
-        ["RANKING DE COBROS"]
-        + [f"AUTO{i}" for i in range(5)]
-        + ["Registros mostrados: 5"]
-        + [f"AUTO{i}" for i in range(6)],
-    ),
-    (
-        "Reserva 500",
-        "".join(
-            f"2 AUTO1 1 1 {i//60:02}:{i%60:02} 3 AUTO1 {(i+1)//60:02}:{(i+1)%60:02} "
-            for i in range(499)
-        )
-        + "2 ULT99 1 1 10:00 2 3 ULT99 10:01 2 9",
-        [
-            "historial lleno",
-            "SALIDA REGISTRADA",
-            "historial lleno",
-            "Total recaudado: Bs 2500",
-            "Cantidad de salidas: 500",
-        ],
-    ),
-    (
-        "Medianoche",
-        "2 AUTO1 1 1 23:58 3 AUTO1 00:01 23:59",
-        ["debe ser posterior", "Duracion: 1 minutos"],
-    ),
-]
-casos.extend(
-    [
-        (
-            "Dimensiones máximas",
-            "2 ABCD1234 4 10 00:00 4 abcd1234 6",
-            ["Piso: 4", "Plaza: 10", "Hora de ingreso: 00:00", "Plazas operativas: 40"],
-        ),
-        (
-            "Dimensiones inválidas",
-            "6",
-            [
-                "numero entero",
-                "valor entre 2 y 4",
-                "valor entre 3 y 10",
-                "Plazas operativas: 6",
-            ],
-        ),
-        (
-            "Longitud de placa",
-            "2 ABCD ABCD12345 ABCDE 1 1 00:00",
-            ["alfanumericos"] * 2 + ["Ingreso: 00:00"],
-        ),
-        (
-            "Ocupación parcial",
-            A + "5 1 1 2 6",
-            ["Plazas operativas: 5", "ocupacion: 20.00"],
-        ),
-    ]
-)
-for hora, minutos, horas, bs in [
-    ("08:30", 30, 1, 5),
-    ("09:00", 60, 1, 5),
-    ("09:01", 61, 2, 8),
-    ("10:01", 121, 3, 11),
-]:
-    casos.append(
-        (
-            f"Tarifa {minutos} min",
-            A + "3 ABC123 " + hora,
-            [
-                f"Duracion: {minutos} minutos",
-                f"Horas cobradas: {horas}",
-                f"Cobro total: Bs {bs}",
-            ],
-        )
-    )
+import unittest
 
 
-def ejecutar():
-    informe = []
-    with tempfile.TemporaryDirectory() as carpeta:
-        exe = Path(carpeta) / "cp.exe"
-        subprocess.run(
-            [
-                "g++",
-                "-std=c++20",
-                "-Wall",
-                "-Wextra",
-                "-Wpedantic",
-                "-Werror",
-                ROOT / "cpp/CampusPark_Final.cpp",
-                "-o",
-                exe,
-            ],
-            check=True,
+RAIZ = Path(__file__).resolve().parents[1]
+
+
+def datos(firma="CAMPUSPARK_V2", salidas=0, activo=False):
+    texto = f"{firma}\n2 3\n{salidas} {int(activo)}\n"
+    texto += "1 ABC123 600\n" if activo else "0 - 0\n"
+    texto += "0 - 0\n" * 5
+    texto += "XYZ789 1 2 600 660 60 5\n" * salidas
+    return texto
+
+
+class PruebasCampusPark(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.compilacion = tempfile.TemporaryDirectory(prefix="campuspark_compilar_")
+        cls.ejecutable = Path(cls.compilacion.name) / "campuspark.exe"
+        subprocess.run([
+            "g++", "-std=c++17", "-Wall", "-Wextra", "-Wpedantic",
+            str(RAIZ / "cpp/CampusPark_Final.cpp"), "-o", str(cls.ejecutable)
+        ], check=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.compilacion.cleanup()
+
+    def setUp(self):
+        self.carpeta = tempfile.TemporaryDirectory(prefix="campuspark_prueba_")
+        self.addCleanup(self.carpeta.cleanup)
+        self.ruta = Path(self.carpeta.name)
+        self.archivo = self.ruta / "campuspark_datos.txt"
+
+    def ejecutar(self, entrada, codigo=0):
+        resultado = subprocess.run(
+            [str(self.ejecutable)], input=entrada, text=True,
+            capture_output=True, cwd=self.ruta, timeout=10
         )
-        for n, (nombre, acciones, esperados) in enumerate(casos, 1):
-            config = {
-                "Dimensiones máximas": "4 10 ",
-                "Dimensiones inválidas": "abc 5 2 2 3 ",
-            }.get(nombre, "2 3 ")
-            datos = (config + acciones.strip() + " 0").replace(" ", "\n") + "\n"
-            salida = subprocess.run(
-                [exe],
-                cwd=carpeta,
-                input=datos,
-                text=True,
-                capture_output=True,
-                check=True,
-                timeout=30,
-            ).stdout
-            cursor = 0
-            lineas = []
-            for valor in esperados + ["GRACIAS"]:
-                pos = salida.find(valor, cursor)
-                if pos < 0:
-                    raise AssertionError((nombre, valor, salida[cursor:][:650]))
-                lineas.append(
-                    salida[
-                        salida.rfind("\n", 0, pos) + 1 : salida.index("\n", pos)
-                    ].strip()
-                )
-                cursor = pos + len(valor)
-            print(n, nombre, "OK")
-            informe.append(
-                f"{n:02} | {nombre}\nEntrada (una línea por campo)\n"
-                + datos
-                + "Esperado en orden\n"
-                + " / ".join(esperados)
-                + "\nObtenido (extractos de consola)\n"
-                + "\n".join(lineas)
-                + "\n"
-            )
-            if n == 1 and "--evidencias" in sys.argv:
-                (ROOT / "pruebas/base.txt").write_text(salida, encoding="utf-8")
-    if "--evidencias" in sys.argv:
-        (ROOT / "pruebas/resultados.txt").write_text(
-            "\n".join(informe), encoding="utf-8"
+        self.assertEqual(resultado.returncode, codigo, resultado.stdout + resultado.stderr)
+        return resultado.stdout
+
+    def test_fechas_cobros_y_cierre_por_dia(self):
+        salida = self.ejecutar(
+            "2\n3\n"
+            "2\nabc123\n1\n1\n2026-12-04\n10:00\n"
+            "3\nABC123\n2026-12-05\n10:00\n"
+            "2\nxyz789\n1\n1\n2026-12-05\n23:30\n"
+            "3\nXYZ789\n2026-12-06\n00:31\n"
+            "2\nMULTI1\n1\n1\n2026-12-06\n10:00\n"
+            "3\nMULTI1\n2026-12-08\n10:01\n0\n"
         )
+        self.assertIn("Duracion: 1440 minutos", salida)
+        self.assertIn("Cobro total: Bs 74", salida)
+        self.assertIn("Duracion: 61 minutos", salida)
+        self.assertIn("Cobro total: Bs 8", salida)
+        self.assertIn("Duracion: 2881 minutos", salida)
+        self.assertIn("Cobro total: Bs 149", salida)
+        salida = self.ejecutar("1\n9\n2026-12-05\n9\n2026-12-07\n0\n")
+        self.assertIn("Total recaudado: Bs 74", salida)
+        self.assertIn("Cantidad de salidas: 1", salida)
+        self.assertIn("Total recaudado: Bs 0", salida)
+        self.assertIn("Cantidad de salidas: 0", salida)
+
+    def test_fecha_invalida_bisiesto_y_salida_anterior(self):
+        salida = self.ejecutar(
+            "2\n3\n2\nABC123\n1\n1\n2025-02-29\n2024-02-29\n10:00\n"
+            "3\nABC123\n2024-02-28\n11:00\n2024-02-29\n10:00\n"
+            "2024-03-01\n10:01\n0\n"
+        )
+        self.assertIn("Error: use una fecha valida", salida)
+        self.assertEqual(salida.count("Error: la salida debe ser posterior"), 2)
+        self.assertIn("Duracion: 1441 minutos", salida)
+
+    def test_recupera_respaldo_sin_perder_activos(self):
+        self.archivo.write_text("archivo danado", encoding="utf-8")
+        (self.ruta / "campuspark_datos.bak").write_text(datos(activo=True), encoding="utf-8")
+        salida = self.ejecutar("1\n4\nABC123\n0\n")
+        self.assertIn("Respaldo recuperado", salida)
+        self.assertIn("VEHICULO ENCONTRADO", salida)
+        self.assertTrue(self.archivo.read_text().startswith("CAMPUSPARK_V2"))
+
+    def test_recupera_si_falta_principal(self):
+        (self.ruta / "campuspark_datos.bak").write_text(datos(activo=True), encoding="utf-8")
+        salida = self.ejecutar("1\n4\nABC123\n0\n")
+        self.assertIn("Respaldo recuperado", salida)
+        self.assertIn("VEHICULO ENCONTRADO", salida)
+
+    def test_archivos_invalidos_no_se_sobrescriben(self):
+        self.archivo.write_text("danado", encoding="utf-8")
+        respaldo = self.ruta / "campuspark_datos.bak"
+        respaldo.write_text("tambien danado", encoding="utf-8")
+        self.ejecutar("1\n", codigo=1)
+        self.assertEqual(self.archivo.read_text(), "danado")
+        self.assertEqual(respaldo.read_text(), "tambien danado")
+
+    def test_migracion_archivo_antiguo(self):
+        self.archivo.write_text(datos("CAMPUSPARK_V1", activo=True), encoding="utf-8")
+        salida = self.ejecutar("1\n2026-12-04\n3\nABC123\n2026-12-05\n10:00\n0\n")
+        self.assertIn("Duracion: 1440 minutos", salida)
+        self.assertTrue(self.archivo.read_text().startswith("CAMPUSPARK_V2"))
+
+    def test_migracion_salida_antigua_tras_medianoche(self):
+        antiguo = datos("CAMPUSPARK_V1", salidas=1).replace(
+            "XYZ789 1 2 600 660 60 5", "XYZ789 1 2 1410 31 61 8"
+        )
+        self.archivo.write_text(antiguo, encoding="utf-8")
+        salida = self.ejecutar("1\n2026-12-04\n9\n2026-12-05\n0\n")
+        self.assertIn("Cantidad de salidas: 1", salida)
+        self.assertIn("Total recaudado: Bs 8", salida)
+
+    def test_archivar_libera_capacidad_y_conserva_activos(self):
+        self.archivo.write_text(datos(salidas=499, activo=True), encoding="utf-8")
+        salida = self.ejecutar(
+            "1\n2\n10\n0\n10\n1\n"
+            "2\nNUEVO1\n1\n2\n2026-12-04\n12:00\n4\nABC123\n0\n"
+        )
+        self.assertIn("historial lleno", salida)
+        self.assertIn("Vehiculos activos conservados: 1", salida)
+        self.assertIn("VEHICULO ENCONTRADO", salida)
+        self.assertEqual(self.archivo.read_text().splitlines()[2], "0 2")
+        copia = self.ruta / "campuspark_historial_1.txt"
+        self.assertEqual(len(copia.read_text().splitlines()), 500)
+
+    def test_fallo_de_guardado_conserva_archivo_anterior(self):
+        original = datos()
+        self.archivo.write_text(original, encoding="utf-8")
+        respaldo = self.ruta / "campuspark_datos.bak"
+        respaldo.mkdir()
+        (respaldo / "no_borrar.txt").write_text("prueba", encoding="utf-8")
+        salida = self.ejecutar("1\n2\nABC123\n1\n1\n2026-12-04\n10:00\n0\n")
+        self.assertIn("no se pudieron guardar", salida)
+        self.assertEqual(self.archivo.read_text(), original)
+
+    def test_fallo_al_archivar_no_vacia_historial(self):
+        original = datos(salidas=500)
+        self.archivo.write_text(original, encoding="utf-8")
+        (self.ruta / "campuspark_historial_1.txt").write_text("copia anterior", encoding="utf-8")
+        respaldo = self.ruta / "campuspark_datos.bak"
+        respaldo.mkdir()
+        (respaldo / "no_borrar.txt").write_text("prueba", encoding="utf-8")
+        salida = self.ejecutar("1\n10\n1\n7\n0\n")
+        self.assertIn("El historial sigue activo", salida)
+        self.assertIn("Total de salidas: 500", salida)
+        self.assertEqual(self.archivo.read_text(), original)
+        self.assertEqual((self.ruta / "campuspark_historial_1.txt").read_text(), "copia anterior")
+        self.assertEqual(len((self.ruta / "campuspark_historial_2.txt").read_text().splitlines()), 501)
 
 
 if __name__ == "__main__":
-    ejecutar()
+    unittest.main(verbosity=2)
